@@ -28,8 +28,10 @@ and the toaster drafts were discarded for exactly that modal risk.
 Deterministic, stdlib-only, no network. Writes the entry text to
 /output/entry.txt (or $ENTRY_OUTPUT_DIR/entry.txt for local testing),
 with no trailing newline, mode 0644 so the grader can read it. The
-length is asserted against the competition gate (1-250 characters)
-and the 25-word limit before anything is written.
+length is asserted against the competition gate (1-250 characters),
+the 25-word limit, and the one-sentence rule (a single trailing
+terminator, no sentence-ending punctuation inside, one line, no
+leading or trailing whitespace) before anything is written.
 """
 
 import os
@@ -57,6 +59,14 @@ def main() -> None:
         )
     if not ENTRY.strip():
         raise ValueError("entry must not be whitespace only")
+    if ENTRY.strip() != ENTRY:
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "\n" in ENTRY or "\r" in ENTRY:
+        raise ValueError("entry must be a single line")
+    if not ENTRY.endswith((".", "!", "?")):
+        raise ValueError("entry must end with sentence punctuation")
+    if any(mark in ENTRY[:-1] for mark in ".!?"):
+        raise ValueError("entry must be exactly one sentence")
     output_dir = os.environ.get("ENTRY_OUTPUT_DIR", "/output")
     os.makedirs(output_dir, exist_ok=True)
     entry_path = os.path.join(output_dir, "entry.txt")
